@@ -1,0 +1,107 @@
+// Prisma schema for Personal Health Vault
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RecordType {
+  LAB
+  PRESCRIPTION
+  VISIT
+  OTHER
+}
+
+enum VitalType {
+  BP
+  WEIGHT
+  GLUCOSE
+  SPO2
+  HR
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+
+  records    MedicalRecord[]
+  conditions Condition[]
+  medications Medication[]
+  allergies  Allergy[]
+  vitals     Vital[]
+}
+
+model MedicalRecord {
+  id           String     @id @default(uuid())
+  userId       String
+  title        String
+  type         RecordType
+  dateOfRecord DateTime
+  notes        String?
+  fileKey      String
+  mimeType     String
+  sizeBytes    Int
+  createdAt    DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dateOfRecord])
+  @@index([userId, type])
+}
+
+model Condition {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  sinceDate DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, name])
+}
+
+model Medication {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  dose      String?
+  frequency String?
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, name])
+}
+
+model Allergy {
+  id        String   @id @default(uuid())
+  userId    String
+  label     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, label])
+}
+
+model Vital {
+  id         String    @id @default(uuid())
+  userId     String
+  type       VitalType
+  valueText  String
+  measuredAt DateTime
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, measuredAt])
+  @@index([userId, type, measuredAt])
+}
